@@ -74,3 +74,4 @@
 {"date":"2026-12-06","source":"live","total":3432,"free":59,"added":[],"removed":[],"became_free":[],"became_subscription":[],"unchecked":[]}
 {"date":"2026-12-07","source":"live","total":3432,"free":59,"added":[],"removed":[],"became_free":[],"became_subscription":[],"unchecked":[]}
 {"date":"2026-12-08","source":"live","total":3444,"free":59,"added":["angie","angie-fips","apparmor-loader","apparmor-loader-fips","cyberchef","falco-driver-loader","falco-driver-loader-fips","istio-proxy-openssl-fips","neo4j-fips","openbao-csi-provider","openstack-manila-csi-plugin","openstack-manila-csi-plugin-fips"],"removed":[],"became_free":[],"became_subscription":[],"unchecked":[]}
+{"date":"2026-12-09","source":"live","total":3444,"free":59,"added":[],"removed":[],"became_free":[],"became_subscription":[],"unchecked":[]}
