@@ -12,8 +12,10 @@ import (
 // fails with an error saying what kind of file came back, as on 2026-12-10
 // and 2026-12-11, when the snapshot only reported an XML syntax error.
 func TestSitemapErrorDescribesResponse(t *testing.T) {
+	// An attribute with no value is valid HTML but not XML, so this fails
+	// to decode with the same error as the 2026-12-11 snapshot.
 	page := "<!DOCTYPE html>\n<html><head><title>Just a moment</title></head><body>" +
-		strings.Repeat("x", 200) + "</body></html>"
+		strings.Repeat("x", 200) + "<input disabled></body></html>"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write([]byte(page))
@@ -28,7 +30,7 @@ func TestSitemapErrorDescribesResponse(t *testing.T) {
 	}
 	msg := err.Error()
 	for _, want := range []string{
-		"decoding sitemap:",
+		"decoding sitemap: XML syntax error",
 		`Content-Type "text/html; charset=utf-8"`,
 		`sniffed as "text/html; charset=utf-8"`,
 		commas(len(page)) + " bytes",
