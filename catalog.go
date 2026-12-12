@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/xml"
 	"errors"
@@ -69,7 +70,44 @@ func (c *Catalog) fetchImages(ctx context.Context) ([]string, error) {
 		return nil, fmt.Errorf("fetching sitemap: unexpected status %s", resp.Status)
 	}
 
-	return parseSitemap(limitedReader(resp.Body, maxSitemapBytes))
+	// Read the capped body first, so a sitemap that doesn't parse can be
+	// described in the error: a 200 response that isn't XML (an error or
+	// challenge page) otherwise only shows up as an XML syntax error.
+	body, err := io.ReadAll(limitedReader(resp.Body, maxSitemapBytes))
+	if err != nil {
+		return nil, fmt.Errorf("fetching sitemap: %w", err)
+	}
+	images, err := parseSitemap(bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("%w; %s", err, describeResponse(resp.Header.Get("Content-Type"), body))
+	}
+	return images, nil
+}
+
+// Bounds on how much of an unparseable response goes into an error message.
+const (
+	maxDescribedTypeBytes  = 100
+	maxDescribedStartBytes = 64
+)
+
+// describeResponse says what kind of file a response was: its declared
+// Content-Type, the type Go sniffs from its first bytes, its size and how it
+// starts. Both the header and the body are untrusted, so each is cut short
+// and quoted with %q, which escapes control characters and newlines.
+func describeResponse(contentType string, body []byte) string {
+	declared := "no Content-Type"
+	if contentType != "" {
+		if len(contentType) > maxDescribedTypeBytes {
+			contentType = contentType[:maxDescribedTypeBytes]
+		}
+		declared = fmt.Sprintf("Content-Type %q", contentType)
+	}
+	start := body
+	if len(start) > maxDescribedStartBytes {
+		start = start[:maxDescribedStartBytes]
+	}
+	return fmt.Sprintf("the response was %s bytes with %s, sniffed as %q, starting %q",
+		commas(len(body)), declared, http.DetectContentType(body), start)
 }
 
 // parseSitemap returns the sorted, de-duplicated image names listed in an
